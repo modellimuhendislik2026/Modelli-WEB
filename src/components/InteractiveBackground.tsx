@@ -63,23 +63,11 @@ const InteractiveBackground: React.FC = () => {
 
       // Draw vertical lines
       for (let x = 0; x <= width; x += gridSize) {
-        // Calculate distance from mouse to this line
-        const dist = Math.abs(x - mouseX);
-        const isNearMouse = dist < influenceRadius;
-        
         ctx.beginPath();
         ctx.moveTo(x, 0);
         ctx.lineTo(x, height);
         
-        if (isNearMouse && mouseY > 0) {
-           // Create a gradient fade for the line based on mouse Y proximity
-           // Actually simpler: just lighten the whole line if within X radius, 
-           // but modulate opacity by Y distance in the loop would be too heavy.
-           // Let's settle for: Line color is base, but we draw a "glow" overlay later.
-           ctx.strokeStyle = nodeColor;
-        } else {
-           ctx.strokeStyle = nodeColor;
-        }
+        ctx.strokeStyle = nodeColor;
         ctx.stroke();
       }
 
@@ -124,7 +112,8 @@ const InteractiveBackground: React.FC = () => {
       }
 
       // Draw and Update Packets
-      packets.forEach((p, index) => {
+      for (let index = packets.length - 1; index >= 0; index--) {
+        const p = packets[index];
         p.x += p.vx;
         p.y += p.vy;
 
@@ -132,7 +121,7 @@ const InteractiveBackground: React.FC = () => {
         if (p.x < 0 || p.x > width || p.y < 0 || p.y > height) {
            packets.splice(index, 1);
            spawnPacket();
-           return;
+           continue;
         }
 
         // Draw packet trail
@@ -146,7 +135,7 @@ const InteractiveBackground: React.FC = () => {
         ctx.shadowColor = packetColor;
         ctx.fill();
         ctx.shadowBlur = 0;
-      });
+      }
       
       // Keep packet count constant
       while (packets.length < packetCount) {
@@ -154,10 +143,37 @@ const InteractiveBackground: React.FC = () => {
       }
     };
 
+    let rafId = 0;
+    let running = false;
+    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     const animate = () => {
       drawGrid();
-      requestAnimationFrame(animate);
+      rafId = requestAnimationFrame(animate);
     };
+
+    const start = () => {
+      if (running || reducedMotion) return;
+      running = true;
+      rafId = requestAnimationFrame(animate);
+    };
+
+    const stop = () => {
+      running = false;
+      cancelAnimationFrame(rafId);
+    };
+
+    // Bölüm görünmezken ya da sekme gizliyken döngüyü durdur
+    let inView = true;
+    const observer = new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      if (inView && !document.hidden) start(); else stop();
+    });
+    observer.observe(container);
+    const handleVisibility = () => {
+      if (inView && !document.hidden) start(); else stop();
+    };
+    document.addEventListener('visibilitychange', handleVisibility);
 
     const handleMouseMove = (e: MouseEvent) => {
       const rect = container.getBoundingClientRect();
@@ -175,9 +191,12 @@ const InteractiveBackground: React.FC = () => {
     container.addEventListener('mouseleave', handleMouseLeave);
     
     resize();
-    animate();
+    if (reducedMotion) drawGrid(); else start();
 
     return () => {
+      stop();
+      observer.disconnect();
+      document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('resize', resize);
       if (container) {
         container.removeEventListener('mousemove', handleMouseMove);

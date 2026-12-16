@@ -47,11 +47,11 @@ const Main: React.FC = () => {
             
             <h1 className="text-5xl sm:text-6xl lg:text-7xl font-display font-bold tracking-tight text-white mb-8 leading-[1.1]" itemProp="headline">
               Problemleri <br/>
-              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 via-brand-500 to-indigo-500 animate-gradient-x">Birlikte_Çözelim...</span>
+              <span className="text-transparent bg-clip-text bg-gradient-to-r from-brand-300 via-brand-500 to-indigo-500 animate-gradient-x">Birlikte Çözelim...</span>
             </h1>
             
             <p className="mt-4 text-lg sm:text-xl text-slate-400 max-w-2xl mx-auto lg:mx-0 mb-10 leading-relaxed font-light">
-              Her işletme bir kaledir, İşletmenize çözüm üretmek için yaptığınız her yatırım <span className="text-white font-medium">doğru analiz edimediğinde</span> yeni problemler doğuruyor. Modelli Mühendislik olarak, problemlerinize <span className="text-white font-medium">hızlı</span> analiz ediyor, güvenilir ve kalıcı çözümler sunuyoruz.
+              Her işletme bir kaledir; işletmenize çözüm üretmek için yaptığınız her yatırım <span className="text-white font-medium">doğru analiz edilmediğinde</span> yeni problemler doğuruyor. Modelli Mühendislik olarak, problemleri <span className="text-white font-medium">hızlıca</span> analiz ediyor, güvenilir ve kalıcı çözümler sunuyoruz.
             </p>
             
             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-4">
@@ -64,8 +64,8 @@ const Main: React.FC = () => {
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
               </a>
               <a
-                href="#solutions"
-                onClick={(e) => handleScrollTo(e, 'solutions')}
+                href="#benefits"
+                onClick={(e) => handleScrollTo(e, 'benefits')}
                 className="w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 text-lg font-semibold rounded-xl text-slate-300 bg-white/5 hover:bg-white/10 border border-white/10 backdrop-blur-sm transition-all hover:text-white"
               >
                 Çözümleri Keşfet
@@ -79,7 +79,7 @@ const Main: React.FC = () => {
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-brand-400" />
-                <span>Profosyonel Çözümler</span>
+                <span>Profesyonel Çözümler</span>
               </div>
               <div className="flex items-center gap-2">
                 <CheckCircle2 className="h-5 w-5 text-brand-400" />

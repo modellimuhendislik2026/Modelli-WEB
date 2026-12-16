@@ -1,6 +1,11 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import { Mail, Phone, MapPin, Send, MessageSquare } from 'lucide-react';
 import emailjs from '@emailjs/browser';
+
+const EMAILJS_SERVICE_ID = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+const EMAILJS_TEMPLATE_ID = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+const EMAILJS_PUBLIC_KEY = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
+const SUBMIT_COOLDOWN_MS = 30000;
 
 const Contact: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -12,6 +17,8 @@ const Contact: React.FC = () => {
     interest: ''
   });
   
+  const [honeypot, setHoneypot] = useState('');
+  const lastSubmitAt = useRef(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
 
@@ -22,14 +29,30 @@ const Contact: React.FC = () => {
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Tuzak alanı doluysa bot sayılır: sessizce başarılı göster, gönderme
+    if (honeypot) {
+      setSubmitStatus('success');
+      return;
+    }
+    // İstemci tarafı bekleme süresi
+    if (Date.now() - lastSubmitAt.current < SUBMIT_COOLDOWN_MS) {
+      setSubmitStatus('error');
+      setTimeout(() => setSubmitStatus('idle'), 5000);
+      return;
+    }
+    // Kimlikler yoksa gönderme; hata kutusu e-posta adresini gösterir
+    if (!EMAILJS_SERVICE_ID || !EMAILJS_TEMPLATE_ID || !EMAILJS_PUBLIC_KEY) {
+      setSubmitStatus('error');
+      setTimeout(() => setSubmitStatus('idle'), 5000);
+      return;
+    }
+
     setIsSubmitting(true);
     setSubmitStatus('idle');
-    
+
     try {
-      // EmailJS ile e-posta gönder
-      // Kurulum: EMAILJS-SETUP.md dosyasına bakın
-      
-      // Template parametreleri
+      // Alıcı adresi EmailJS panelindeki şablonda sabittir; istemciden gönderilmez.
       const templateParams = {
         from_name: formData.name,
         from_email: formData.email,
@@ -37,15 +60,15 @@ const Contact: React.FC = () => {
         company: formData.company,
         interest: formData.interest || 'Belirtilmedi',
         message: formData.message,
-        to_email: 'bilgi@modelli.com.tr',
       };
 
       await emailjs.send(
-        'YOUR_SERVICE_ID',
-        'YOUR_TEMPLATE_ID',
+        EMAILJS_SERVICE_ID,
+        EMAILJS_TEMPLATE_ID,
         templateParams,
-        'YOUR_PUBLIC_KEY'
+        EMAILJS_PUBLIC_KEY
       );
+      lastSubmitAt.current = Date.now();
 
       setSubmitStatus('success');
       
@@ -132,6 +155,7 @@ const Contact: React.FC = () => {
                     value={formData.name}
                     onChange={handleChange}
                     required
+                    maxLength={100}
                     className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none transition-all placeholder:text-slate-400"
                     placeholder="Adınız Soyadınız"
                   />
@@ -145,6 +169,7 @@ const Contact: React.FC = () => {
                     value={formData.company}
                     onChange={handleChange}
                     required
+                    maxLength={150}
                     className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none transition-all placeholder:text-slate-400"
                     placeholder="Şirketiniz"
                   />
@@ -161,6 +186,7 @@ const Contact: React.FC = () => {
                     value={formData.email}
                     onChange={handleChange}
                     required
+                    maxLength={254}
                     className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none transition-all placeholder:text-slate-400"
                     placeholder="ornek@sirket.com"
                   />
@@ -174,6 +200,9 @@ const Contact: React.FC = () => {
                     value={formData.phone}
                     onChange={handleChange}
                     required
+                    maxLength={20}
+                    pattern="[0-9+()\s\-]{7,20}"
+                    title="Geçerli bir telefon numarası girin (yalnız rakam, +, parantez, boşluk ve tire)"
                     className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none transition-all placeholder:text-slate-400"
                     placeholder="0555 555 55 55"
                   />
@@ -210,9 +239,24 @@ const Contact: React.FC = () => {
                   value={formData.message}
                   onChange={handleChange}
                   rows={4}
+                  maxLength={2000}
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none transition-all resize-none placeholder:text-slate-400"
                   placeholder="Mevcut sürecinizden ve yaşadığınız sorunlardan kısaca bahsedin..."
                 ></textarea>
+              </div>
+
+              {/* Tuzak alanı (spam botları için): görünmez, odaklanmaz */}
+              <div aria-hidden="true" className="absolute -left-[9999px] h-0 w-0 overflow-hidden">
+                <label htmlFor="website">Web sitesi</label>
+                <input
+                  type="text"
+                  id="website"
+                  name="website"
+                  value={honeypot}
+                  onChange={(e) => setHoneypot(e.target.value)}
+                  tabIndex={-1}
+                  autoComplete="off"
+                />
               </div>
 
               {/* Success Message */}
