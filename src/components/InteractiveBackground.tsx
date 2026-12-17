@@ -29,10 +29,13 @@ const InteractiveBackground: React.FC = () => {
     const packetCount = 15;
 
     const resize = () => {
+      // Yüksek çözünürlüklü ekranda keskin çizim için tuvali DPR ile ölçekle
+      const dpr = window.devicePixelRatio || 1;
       width = container.clientWidth;
       height = container.clientHeight;
-      canvas.width = width;
-      canvas.height = height;
+      canvas.width = Math.round(width * dpr);
+      canvas.height = Math.round(height * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       initPackets();
     };
 

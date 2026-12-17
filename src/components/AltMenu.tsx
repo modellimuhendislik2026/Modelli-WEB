@@ -1,52 +1,76 @@
-import React, { useState, useEffect } from 'react';
-import { Linkedin, Twitter, Instagram, X, Shield, FileText, MapPin, Phone, Mail, Facebook, Youtube } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { Linkedin, Instagram, X, Shield, FileText, MapPin, Phone, Mail, Facebook, Youtube } from 'lucide-react';
+import { scrollToSection, scrollToTop } from '../utils/scrollTo';
+
+// Yasal metinlerin sabit yürürlük tarihi (her açılışta bugünü göstermesin).
+// Hukuk görüşüyle onaylanana kadar gözden geçirilmeli.
+const YASAL_METIN_TARIHI = '17.12.2026';
+
+type LegalTur = 'privacy' | 'terms' | 'kvkk';
 
 const AltMenu: React.FC = () => {
-  const [legalModalOpen, setLegalModalOpen] = useState<'privacy' | 'terms' | 'kvkk' | null>(null);
+  const [legalModalOpen, setLegalModalOpen] = useState<LegalTur | null>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const oncekiOdak = useRef<HTMLElement | null>(null);
 
-  // Close modal on escape key
+  // Escape ile kapat (yalnız pencere açıkken dinle)
   useEffect(() => {
+    if (!legalModalOpen) return;
     const handleEsc = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setLegalModalOpen(null);
     };
     window.addEventListener('keydown', handleEsc);
     return () => window.removeEventListener('keydown', handleEsc);
-  }, []);
+  }, [legalModalOpen]);
 
-  // Prevent body scroll when modal is open
+  // Pencere açıkken gövde kaydırmasını kilitle; kapanınca önceki değere döndür
+  useEffect(() => {
+    if (!legalModalOpen) return;
+    const oncekiTasma = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = oncekiTasma;
+    };
+  }, [legalModalOpen]);
+
+  // Odak: pencere açılınca içeri al, kapanınca tetikleyen öğeye geri dön
   useEffect(() => {
     if (legalModalOpen) {
-      document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = 'unset';
+      dialogRef.current?.focus();
+    } else if (oncekiOdak.current) {
+      oncekiOdak.current.focus();
+      oncekiOdak.current = null;
     }
   }, [legalModalOpen]);
 
-  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
-    e.preventDefault();
-    
-    const targetId = href.substring(1);
-    const element = document.getElementById(targetId);
-    
-    if (element) {
-      const headerOffset = 80;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.scrollY - headerOffset;
-
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
-    } else if (href === '#') {
-       window.scrollTo({
-        top: 0,
-        behavior: 'smooth'
-      });
+  // Odak tuzağı: Tab pencere dışına çıkmasın
+  const handleDialogKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key !== 'Tab' || !dialogRef.current) return;
+    const odaklanilabilir = dialogRef.current.querySelectorAll<HTMLElement>('button, a[href]');
+    if (odaklanilabilir.length === 0) return;
+    const ilk = odaklanilabilir[0];
+    const son = odaklanilabilir[odaklanilabilir.length - 1];
+    const aktif = document.activeElement;
+    if (e.shiftKey && (aktif === ilk || aktif === dialogRef.current)) {
+      e.preventDefault();
+      son.focus();
+    } else if (!e.shiftKey && aktif === son) {
+      e.preventDefault();
+      ilk.focus();
     }
   };
 
-  const openLegalModal = (e: React.MouseEvent, type: 'privacy' | 'terms' | 'kvkk') => {
+  const handleLinkClick = (e: React.MouseEvent<HTMLAnchorElement>, href: string) => {
     e.preventDefault();
+    if (href === '#') {
+      scrollToTop();
+    } else {
+      scrollToSection(href.substring(1));
+    }
+  };
+
+  const openLegalModal = (type: LegalTur) => {
+    oncekiOdak.current = document.activeElement as HTMLElement | null;
     setLegalModalOpen(type);
   };
 
@@ -58,43 +82,43 @@ const AltMenu: React.FC = () => {
             {/* Logo and Description */}
             <div className="col-span-1 md:col-span-4">
               <div className="inline-flex flex-col w-fit">
-                <img 
-                  src="/logoalt.png" 
-                  alt="Modelli Mühendislik" 
+                <img
+                  src="/logoalt.png"
+                  alt="Modelli Mühendislik"
                   className="h-20 w-auto mb-6 object-contain"
                   referrerPolicy="no-referrer"
                 />
-                
+
                 {/* Sosyal Medya İkonları */}
                 <div className="flex justify-between w-full gap-2">
-                  <a href="https://wa.me/902329353405" target="_blank" rel="noopener noreferrer" className="bg-slate-100 p-2.5 rounded-lg text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all shadow-sm hover:shadow-md flex-1 flex justify-center items-center">
-                    <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg">
+                  <a href="https://wa.me/902329353405" target="_blank" rel="noopener noreferrer" aria-label="WhatsApp ile yazın (yeni sekmede)" className="bg-slate-100 p-2.5 rounded-lg text-[#25D366] hover:bg-[#25D366] hover:text-white transition-all shadow-sm hover:shadow-md flex-1 flex justify-center items-center">
+                    <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">
                       <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/>
                     </svg>
                   </a>
-                  <a href="#" className="bg-slate-100 p-2.5 rounded-lg text-[#0A66C2] hover:bg-[#0A66C2] hover:text-white transition-all shadow-sm hover:shadow-md flex-1 flex justify-center items-center">
-                    <Linkedin className="h-5 w-5" />
+                  <a href="https://www.linkedin.com/company/modelli-m%C3%BChendislik-otomasyon/" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn (yeni sekmede)" className="bg-slate-100 p-2.5 rounded-lg text-[#0A66C2] hover:bg-[#0A66C2] hover:text-white transition-all shadow-sm hover:shadow-md flex-1 flex justify-center items-center">
+                    <Linkedin className="h-5 w-5" aria-hidden="true" />
                   </a>
-                  <a href="#" className="bg-slate-100 p-2.5 rounded-lg text-[#E1306C] hover:bg-gradient-to-tr hover:from-[#F56040] hover:to-[#833AB4] hover:text-white transition-all shadow-sm hover:shadow-md flex-1 flex justify-center items-center">
-                    <Instagram className="h-5 w-5" />
+                  <a href="https://www.instagram.com/modellimuhendislik/" target="_blank" rel="noopener noreferrer" aria-label="Instagram (yeni sekmede)" className="bg-slate-100 p-2.5 rounded-lg text-[#E1306C] hover:bg-gradient-to-tr hover:from-[#F56040] hover:to-[#833AB4] hover:text-white transition-all shadow-sm hover:shadow-md flex-1 flex justify-center items-center">
+                    <Instagram className="h-5 w-5" aria-hidden="true" />
                   </a>
-                  <a href="#" className="bg-slate-100 p-2.5 rounded-lg text-[#1877F2] hover:bg-[#1877F2] hover:text-white transition-all shadow-sm hover:shadow-md flex-1 flex justify-center items-center">
-                    <Facebook className="h-5 w-5" />
+                  <a href="https://www.facebook.com/profile.php?id=61573371628194" target="_blank" rel="noopener noreferrer" aria-label="Facebook (yeni sekmede)" className="bg-slate-100 p-2.5 rounded-lg text-[#1877F2] hover:bg-[#1877F2] hover:text-white transition-all shadow-sm hover:shadow-md flex-1 flex justify-center items-center">
+                    <Facebook className="h-5 w-5" aria-hidden="true" />
                   </a>
-                  <a href="#" className="bg-slate-100 p-2.5 rounded-lg text-[#FF0000] hover:bg-[#FF0000] hover:text-white transition-all shadow-sm hover:shadow-md flex-1 flex justify-center items-center">
-                    <Youtube className="h-5 w-5" />
+                  <a href="https://www.youtube.com/@modellim%C3%BChendislik" target="_blank" rel="noopener noreferrer" aria-label="YouTube (yeni sekmede)" className="bg-slate-100 p-2.5 rounded-lg text-[#FF0000] hover:bg-[#FF0000] hover:text-white transition-all shadow-sm hover:shadow-md flex-1 flex justify-center items-center">
+                    <Youtube className="h-5 w-5" aria-hidden="true" />
                   </a>
                 </div>
               </div>
             </div>
-            
+
             {/* Hızlı Erişim */}
             <div className="col-span-1 md:col-span-2">
               <h4 className="text-slate-900 font-bold mb-4">Hızlı Erişim</h4>
               <ul className="space-y-2 text-sm font-medium">
                 <li>
-                  <a 
-                    href="#" 
+                  <a
+                    href="#"
                     onClick={(e) => handleLinkClick(e, '#')}
                     className="text-slate-600 hover:text-brand-600 transition-colors cursor-pointer"
                   >
@@ -102,8 +126,8 @@ const AltMenu: React.FC = () => {
                   </a>
                 </li>
                 <li>
-                  <a 
-                    href="#kurumsal" 
+                  <a
+                    href="#kurumsal"
                     onClick={(e) => handleLinkClick(e, '#kurumsal')}
                     className="text-slate-600 hover:text-brand-600 transition-colors cursor-pointer"
                   >
@@ -111,8 +135,8 @@ const AltMenu: React.FC = () => {
                   </a>
                 </li>
                 <li>
-                  <a 
-                    href="#blog" 
+                  <a
+                    href="#blog"
                     onClick={(e) => handleLinkClick(e, '#blog')}
                     className="text-slate-600 hover:text-brand-600 transition-colors cursor-pointer"
                   >
@@ -120,8 +144,8 @@ const AltMenu: React.FC = () => {
                   </a>
                 </li>
                 <li>
-                  <a 
-                    href="#benefits" 
+                  <a
+                    href="#benefits"
                     onClick={(e) => handleLinkClick(e, '#benefits')}
                     className="text-slate-600 hover:text-brand-600 transition-colors cursor-pointer"
                   >
@@ -129,8 +153,8 @@ const AltMenu: React.FC = () => {
                   </a>
                 </li>
                 <li>
-                  <a 
-                    href="#contact" 
+                  <a
+                    href="#contact"
                     onClick={(e) => handleLinkClick(e, '#contact')}
                     className="text-slate-600 hover:text-brand-600 transition-colors cursor-pointer"
                   >
@@ -140,46 +164,14 @@ const AltMenu: React.FC = () => {
               </ul>
             </div>
 
-            {/* Projelerimiz */}
+            {/* Projelerimiz: ayrı proje sayfaları olmadığı için bağlantı değil, metin */}
             <div className="col-span-1 md:col-span-2">
               <h4 className="text-slate-900 font-bold mb-4">Projelerimiz</h4>
               <ul className="space-y-2 text-sm font-medium">
-                <li>
-                  <a 
-                    href="#" 
-                    onClick={(e) => handleLinkClick(e, '#')}
-                    className="text-slate-600 hover:text-brand-600 transition-colors cursor-pointer"
-                  >
-                    Üretim Takip (MES)
-                  </a>
-                </li>
-                <li>
-                  <a 
-                    href="#" 
-                    onClick={(e) => handleLinkClick(e, '#')}
-                    className="text-slate-600 hover:text-brand-600 transition-colors cursor-pointer"
-                  >
-                    B2B Portallar
-                  </a>
-                </li>
-                <li>
-                  <a 
-                    href="#" 
-                    onClick={(e) => handleLinkClick(e, '#')}
-                    className="text-slate-600 hover:text-brand-600 transition-colors cursor-pointer"
-                  >
-                    CRM Entegrasyonları
-                  </a>
-                </li>
-                <li>
-                  <a 
-                    href="#" 
-                    onClick={(e) => handleLinkClick(e, '#')}
-                    className="text-slate-600 hover:text-brand-600 transition-colors cursor-pointer"
-                  >
-                    Mobil Uygulamalar
-                  </a>
-                </li>
+                <li className="text-slate-600">Üretim Takip (MES)</li>
+                <li className="text-slate-600">B2B Portallar</li>
+                <li className="text-slate-600">CRM Entegrasyonları</li>
+                <li className="text-slate-600">Mobil Uygulamalar</li>
               </ul>
             </div>
 
@@ -188,40 +180,40 @@ const AltMenu: React.FC = () => {
               <h4 className="text-slate-900 font-bold mb-4">İletişim Bilgileri</h4>
               <ul className="space-y-4 text-sm font-medium">
                 <li>
-                  <a 
-                    href="https://www.google.com/maps/search/?api=1&query=Modelli+Mühendislik+İzmir" 
-                    target="_blank" 
+                  <a
+                    href="https://www.google.com/maps/search/?api=1&query=Modelli+Mühendislik+İzmir"
+                    target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-start gap-3 text-slate-600 hover:text-brand-600 transition-colors group"
                   >
-                    <MapPin className="h-5 w-5 text-brand-600 shrink-0 mt-0.5 group-hover:text-brand-500 transition-colors" />
+                    <MapPin className="h-5 w-5 text-brand-600 shrink-0 mt-0.5 group-hover:text-brand-500 transition-colors" aria-hidden="true" />
                     <span>Halkapınar Mah. 1348 Sok.<br/>No:5/227 Teknik Malzeme İş Merkezi<br/>Konak / İzmir</span>
                   </a>
                 </li>
                 <li>
                   <a href="tel:+902329353405" className="flex items-center gap-3 text-slate-600 hover:text-brand-600 transition-colors group">
-                    <Phone className="h-5 w-5 text-brand-600 shrink-0 group-hover:text-brand-500 transition-colors" />
+                    <Phone className="h-5 w-5 text-brand-600 shrink-0 group-hover:text-brand-500 transition-colors" aria-hidden="true" />
                     <span>+90(232)935 3405</span>
                   </a>
                 </li>
                 <li>
                   <a href="mailto:bilgi@modelli.com.tr" className="flex items-center gap-3 text-slate-600 hover:text-brand-600 transition-colors group">
-                    <Mail className="h-5 w-5 text-brand-600 shrink-0 group-hover:text-brand-500 transition-colors" />
+                    <Mail className="h-5 w-5 text-brand-600 shrink-0 group-hover:text-brand-500 transition-colors" aria-hidden="true" />
                     <span>bilgi@modelli.com.tr</span>
                   </a>
                 </li>
               </ul>
             </div>
           </div>
-          
+
           <div className="border-t-2 border-slate-200 pt-8 flex flex-col md:flex-row justify-between items-center text-sm font-medium">
             <p className="text-slate-700">&copy; {new Date().getFullYear()} Modelli Mühendislik. Tüm hakları saklıdır.</p>
             <div className="flex gap-4 mt-4 md:mt-0">
-              <a href="#" onClick={(e) => openLegalModal(e, 'privacy')} className="text-slate-600 hover:text-brand-600 transition-colors">Gizlilik Politikası</a>
-              <span className="text-slate-300">|</span>
-              <a href="#" onClick={(e) => openLegalModal(e, 'kvkk')} className="text-slate-600 hover:text-brand-600 transition-colors">KVKK Metni</a>
-              <span className="text-slate-300">|</span>
-              <a href="#" onClick={(e) => openLegalModal(e, 'terms')} className="text-slate-600 hover:text-brand-600 transition-colors">Kullanım Şartları</a>
+              <button type="button" onClick={() => openLegalModal('privacy')} className="text-slate-600 hover:text-brand-600 transition-colors">Gizlilik Politikası</button>
+              <span className="text-slate-300" aria-hidden="true">|</span>
+              <button type="button" onClick={() => openLegalModal('kvkk')} className="text-slate-600 hover:text-brand-600 transition-colors">KVKK Metni</button>
+              <span className="text-slate-300" aria-hidden="true">|</span>
+              <button type="button" onClick={() => openLegalModal('terms')} className="text-slate-600 hover:text-brand-600 transition-colors">Kullanım Şartları</button>
             </div>
           </div>
         </div>
@@ -230,33 +222,43 @@ const AltMenu: React.FC = () => {
       {/* Legal Modal */}
       {legalModalOpen && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4">
-          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={() => setLegalModalOpen(null)}></div>
-          
-          <div className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden animate-blob" style={{ animation: 'none' }}>
+          <div className="absolute inset-0 bg-slate-950/80 backdrop-blur-sm" onClick={() => setLegalModalOpen(null)} aria-hidden="true"></div>
+
+          <div
+            ref={dialogRef}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="legal-modal-title"
+            tabIndex={-1}
+            onKeyDown={handleDialogKeyDown}
+            className="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[80vh] flex flex-col overflow-hidden focus:outline-none"
+          >
             {/* Modal Header */}
             <div className="flex items-center justify-between p-6 border-b border-slate-100 bg-slate-50">
               <div className="flex items-center gap-3">
                 <div className="bg-brand-100 p-2 rounded-lg text-brand-600">
-                  {legalModalOpen === 'privacy' || legalModalOpen === 'kvkk' ? <Shield className="h-6 w-6" /> : <FileText className="h-6 w-6" />}
+                  {legalModalOpen === 'privacy' || legalModalOpen === 'kvkk' ? <Shield className="h-6 w-6" aria-hidden="true" /> : <FileText className="h-6 w-6" aria-hidden="true" />}
                 </div>
-                <h3 className="text-xl font-bold text-slate-900">
+                <h3 id="legal-modal-title" className="text-xl font-bold text-slate-900">
                   {legalModalOpen === 'privacy' ? 'Gizlilik Politikası' : legalModalOpen === 'kvkk' ? 'KVKK Aydınlatma Metni' : 'Kullanım Şartları'}
                 </h3>
               </div>
-              <button 
+              <button
+                type="button"
                 onClick={() => setLegalModalOpen(null)}
+                aria-label="Pencereyi kapat"
                 className="text-slate-400 hover:text-slate-600 hover:bg-slate-200 rounded-full p-1 transition-colors"
               >
-                <X className="h-6 w-6" />
+                <X className="h-6 w-6" aria-hidden="true" />
               </button>
             </div>
 
             {/* Modal Content */}
-            <div className="p-6 overflow-y-auto custom-scrollbar text-slate-600 text-sm leading-relaxed space-y-4">
+            <div className="p-6 overflow-y-auto text-slate-600 text-sm leading-relaxed space-y-4">
               {legalModalOpen === 'privacy' ? (
                 <>
-                  <p><strong>Son Güncelleme:</strong> {new Date().toLocaleDateString('tr-TR')}</p>
-                  
+                  <p><strong>Son Güncelleme:</strong> {YASAL_METIN_TARIHI}</p>
+
                   <h4 className="text-lg font-bold text-slate-900 mt-4">1. Giriş</h4>
                   <p>Modelli Mühendislik ("Şirket") olarak, web sitemizi ziyaret eden kullanıcılarımızın gizliliğine saygı duyuyor ve verilerinizin güvenliğini önemsiyoruz. Bu Gizlilik Politikası, kişisel verilerinizin nasıl toplandığını, kullanıldığını ve korunduğunu açıklamaktadır.</p>
 
@@ -282,8 +284,8 @@ const AltMenu: React.FC = () => {
                 </>
               ) : legalModalOpen === 'kvkk' ? (
                 <>
-                  <p><strong>Son Güncelleme:</strong> {new Date().toLocaleDateString('tr-TR')}</p>
-                  
+                  <p><strong>Son Güncelleme:</strong> {YASAL_METIN_TARIHI}</p>
+
                   <h4 className="text-lg font-bold text-slate-900 mt-4">1. Veri Sorumlusunun Kimliği</h4>
                   <p>Modelli Mühendislik olarak, 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") uyarınca, kişisel verileriniz veri sorumlusu sıfatıyla tarafımızca işlenmektedir.</p>
 
@@ -304,7 +306,7 @@ const AltMenu: React.FC = () => {
                 </>
               ) : (
                 <>
-                  <p><strong>Son Güncelleme:</strong> {new Date().toLocaleDateString('tr-TR')}</p>
+                  <p><strong>Son Güncelleme:</strong> {YASAL_METIN_TARIHI}</p>
 
                   <h4 className="text-lg font-bold text-slate-900 mt-4">1. Kabul</h4>
                   <p>Modelli Mühendislik web sitesini ziyaret ederek, bu Kullanım Şartları'nı kabul etmiş sayılırsınız. Şartları kabul etmiyorsanız, lütfen siteyi kullanmayınız.</p>
@@ -329,7 +331,8 @@ const AltMenu: React.FC = () => {
 
             {/* Modal Footer */}
             <div className="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
-              <button 
+              <button
+                type="button"
                 onClick={() => setLegalModalOpen(null)}
                 className="px-6 py-2 bg-slate-900 text-white rounded-lg hover:bg-slate-800 transition-colors font-medium text-sm"
               >

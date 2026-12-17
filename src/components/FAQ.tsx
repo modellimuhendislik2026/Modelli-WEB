@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ChevronDown, HelpCircle } from 'lucide-react';
+import { scrollToSection } from '../utils/scrollTo';
 
 interface FAQItem {
   question: string;
@@ -129,7 +130,7 @@ const FAQ: React.FC = () => {
             href="#contact"
             onClick={(e) => {
               e.preventDefault();
-              document.getElementById('contact')?.scrollIntoView({ behavior: 'smooth' });
+              scrollToSection('contact');
             }}
             className="inline-flex items-center justify-center px-6 py-3 bg-brand-600 hover:bg-brand-700 text-white font-bold rounded-xl transition-all shadow-lg shadow-brand-500/30"
           >

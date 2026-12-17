@@ -1,19 +1,11 @@
 import React from 'react';
 import { Check, X, Server, ShieldCheck, Headphones } from 'lucide-react';
+import { scrollToSection } from '../utils/scrollTo';
 
 const Benefits: React.FC = () => {
   const handleScrollToContact = (e: React.MouseEvent<HTMLAnchorElement>) => {
     e.preventDefault();
-    const element = document.getElementById('contact');
-    if (element) {
-      const headerOffset = 80;
-      const elementPosition = element.getBoundingClientRect().top;
-      const offsetPosition = elementPosition + window.scrollY - headerOffset;
-      window.scrollTo({
-        top: offsetPosition,
-        behavior: 'smooth'
-      });
-    }
+    scrollToSection('contact');
   };
 
   return (

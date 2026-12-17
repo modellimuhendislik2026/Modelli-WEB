@@ -98,8 +98,7 @@ const BlogPreview: React.FC = () => {
               "@type": "BlogPosting",
               "headline": post.title,
               "description": post.excerpt,
-              "articleSection": post.category,
-              "url": `https://www.modelli.com.tr/blog/${post.slug}`
+              "articleSection": post.category
             }))
           })
         }}

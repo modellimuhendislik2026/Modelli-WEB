@@ -21,6 +21,7 @@ const Contact: React.FC = () => {
   const lastSubmitAt = useRef(0);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitStatus, setSubmitStatus] = useState<'idle' | 'success' | 'error'>('idle');
+  const [kvkkOnay, setKvkkOnay] = useState(false);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>) => {
     const { name, value } = e.target;
@@ -74,6 +75,7 @@ const Contact: React.FC = () => {
       
       // Formu temizle
       setFormData({ name: '', email: '', phone: '', company: '', message: '', interest: '' });
+      setKvkkOnay(false);
       
       // 5 saniye sonra success mesajını kaldır
       setTimeout(() => setSubmitStatus('idle'), 5000);
@@ -243,6 +245,22 @@ const Contact: React.FC = () => {
                   className="w-full px-4 py-3 bg-slate-50 border border-slate-200 rounded-lg focus:ring-2 focus:ring-brand-500 focus:border-transparent outline-none transition-all resize-none placeholder:text-slate-400"
                   placeholder="Mevcut sürecinizden ve yaşadığınız sorunlardan kısaca bahsedin..."
                 ></textarea>
+              </div>
+
+              {/* KVKK açık rıza / aydınlatma onayı (zorunlu). Metin hukuk görüşüyle onaylanmalı. */}
+              <div className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  id="kvkk-onay"
+                  name="kvkkOnay"
+                  checked={kvkkOnay}
+                  onChange={(e) => setKvkkOnay(e.target.checked)}
+                  required
+                  className="mt-1 h-4 w-4 rounded border-slate-300 text-brand-600 focus:ring-brand-500"
+                />
+                <label htmlFor="kvkk-onay" className="text-sm text-slate-600">
+                  Form bilgilerimin talebime yanıt vermek amacıyla işlenmesini ve e-posta hizmeti aracılığıyla iletilmesini, KVKK Aydınlatma Metni'ni okuduğumu kabul ediyorum.
+                </label>
               </div>
 
               {/* Tuzak alanı (spam botları için): görünmez, odaklanmaz */}

@@ -33,7 +33,7 @@ const Kurumsal: React.FC = () => {
                 </div>
                 Biz Kimiz?
               </h3>
-              <div className="prose prose-slate max-w-none text-slate-600 leading-relaxed">
+              <div className="max-w-none text-slate-600 leading-relaxed">
                 <p className="mb-4">
                   Modelli Mühendislik olarak, işletmeleri hantal, manuel ve hataya açık süreçlerden kurtararak otonom, hızlı ve veriye dayalı sistemlere kavuşturuyoruz. İzmir merkezli ekibimizle, üretimden eğitime, finanstan lojistiğe kadar birçok farklı sektörde dijital dönüşüm projelerine imza atıyoruz.
                 </p>
